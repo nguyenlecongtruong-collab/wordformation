@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Family Revision - @truonggcong</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap');
+        body { font-family: 'Space Grotesk', sans-serif; background-color: #e8f1f2; color: #1d1d1b; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        #info-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 9999; }
+        .modal-content { background: #fff; padding: 40px; border: 4px solid #1d1d1b; box-shadow: 10px 10px 0px #2a9d8f; border-radius: 15px; text-align: center; max-width: 400px; width: 90%; }
+        .modal-content input { width: 100%; padding: 12px; margin: 10px 0; border: 3px solid #1d1d1b; border-radius: 8px; font-family: inherit; box-sizing: border-box; font-size: 16px; }
+        #timer-box { position: fixed; top: 20px; left: 20px; background: #e9c46a; border: 3px solid #1d1d1b; padding: 10px 20px; font-weight: bold; font-size: 18px; box-shadow: 4px 4px 0px #1d1d1b; z-index: 100; border-radius: 8px; }
+        #music-player { position: fixed; bottom: 20px; right: 20px; border: 3px solid #1d1d1b; box-shadow: 4px 4px 0px #1d1d1b; border-radius: 8px; z-index: 100; display: none; background: #fff; height: 80px; }
+        .container { background-color: #fff; max-width: 800px; width: 90%; border: 4px solid #1d1d1b; box-shadow: 12px 12px 0px #f4a261; border-radius: 12px; padding: 30px; display: none; margin-top: 50px; margin-bottom: 50px; }
+        .header { text-align: center; border-bottom: 3px dashed #1d1d1b; padding-bottom: 15px; margin-bottom: 25px; }
+        .question-box { font-size: 22px; font-weight: 600; margin-bottom: 25px; background-color: #ffd166; padding: 20px; border: 3px solid #1d1d1b; border-radius: 8px; line-height: 1.5; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .option-btn { padding: 15px; font-size: 18px; font-weight: 600; background: #fff; border: 3px solid #1d1d1b; border-radius: 8px; cursor: pointer; text-align: left; transition: 0.2s; box-shadow: 4px 4px 0px #1d1d1b; font-family: inherit; }
+        .option-btn:hover:not(:disabled) { transform: translate(2px, 2px); box-shadow: 2px 2px 0px #1d1d1b; }
+        .correct-choice { background-color: #2a9d8f !important; color: white; }
+        .incorrect-choice { background-color: #e76f51 !important; color: white; }
+        .feedback { display: none; padding: 20px; border: 3px solid #1d1d1b; border-radius: 8px; margin-top: 20px; font-size: 18px; background: #f8f9fa; line-height: 1.5; }
+        button#next-btn { width: 100%; padding: 15px; margin-top: 20px; background: #e9c46a; font-weight: bold; border: 3px solid #1d1d1b; border-radius: 8px; cursor: pointer; box-shadow: 4px 4px 0px #1d1d1b; font-family: inherit; }
+    </style>
+</head>
+<body>
+    <div id="timer-box">Time: 00:00</div>
+    <div id="music-player"><iframe id="yt-iframe" width="250" height="80" src="" frameborder="0" allow="autoplay"></iframe></div>
+    <div id="info-modal">
+        <div class="modal-content">
+            <h2 style="color: #2a9d8f;">WORD FAMILY QUIZ 👋</h2>
+            <p>Nhập thông tin để @truonggcong ghi điểm nhé!</p>
+            <input type="text" id="student-name" placeholder="Họ và Tên của em..." autocomplete="off">
+            <input type="text" id="student-class" placeholder="Lớp (Ví dụ: 11A8)" autocomplete="off">
+            <button onclick="startQuiz()" style="width:100%; padding:15px; background:#2a9d8f; color:white; border:3px solid #1d1d1b; border-radius:8px; font-weight:bold; cursor:pointer;">BẮT ĐẦU LÀM BÀI</button>
+        </div>
+    </div>
+    <div class="container" id="main-container">
+        <div class="header"><h1>REVISION FOR FINAL EXAM</h1><p id="display-info" style="font-weight: bold; color: #2a9d8f;"></p></div>
+        <div id="quiz-area">
+            <div id="progress-text" style="font-weight: bold; color: #f4a261; margin-bottom: 10px;">Question 1 / 44</div>
+            <div class="question-box" id="question-text"></div>
+            <div class="options-grid" id="options-container"></div>
+            <div class="feedback" id="feedback-box"></div>
+            <button id="next-btn" style="display:none;" onclick="loadNext()">CÂU TIẾP THEO 🚀</button>
+        </div>
+        <div id="finish-area" style="display:none; text-align:center;">
+            <h2 style="color: #2a9d8f; font-size: 32px;">🎉 HOÀN THÀNH! 🎉</h2>
+            <p style="font-size: 18px;">Dữ liệu đã được gửi về cho cô. Chúc em thi tốt!</p>
+            <p id="total-time-display" style="font-weight: bold; font-size: 20px; color: #e76f51;"></p>
+        </div>
+    </div>
+<script>
+    const scriptURL = 'DÁN_LINK_WEB_APP_SHEET_CỦA_BÀ_VÀO_ĐÂY';
+    let studentData = { name: "", className: "", startTime: "", endTime: "" };
+    let startTimeObj, timerInterval, currentIdx = 0;
+
+    const questions = [
+        { q: "1. The artist’s ____________ use of colors brought the painting to life. (CREATE)", opts: ["A. creation", "B. creative", "C. creatively", "D. creativity"], ans: 1, ex: "Cần tính từ trước danh từ 'use' -> creative." },
+        { q: "2. Van Cao is one of the most well-known ____________ in Vietnam. (MUSIC)", opts: ["A. musicals", "B. musically", "C. musicians", "D. music"], ans: 2, ex: "Sau 'one of the most' cần danh từ số nhiều chỉ người -> musicians." },
+        { q: "3. His love for music was so strong that he ____________ tattooed a guitar on his forearm. (PERMANENT)", opts: ["A. permanent", "B. permanently", "C. permanence", "D. impermanent"], ans: 1, ex: "Bổ nghĩa cho động từ 'tattooed' cần trạng từ -> permanently." },
+        { q: "4. She ____________ her students to do the best they could. (INSPIRATION)", opts: ["A. inspired", "B. inspiring", "C. inspires", "D. inspiration"], ans: 0, ex: "Câu thiếu động từ chính ở quá khứ -> inspired." },
+        { q: "5. William Shakespeare is one of the most famous ____________ of all time. (PLAY)", opts: ["A. players", "B. playboys", "C. playhouses", "D. playwrights"], ans: 3, ex: "Nhà soạn kịch -> playwrights." },
+        { q: "6. The ____________ designed building was a perfect blend of modern and traditional. (ART)", opts: ["A. artistic", "B. artist", "C. artistically", "D. artless"], ans: 2, ex: "Bổ nghĩa cho tính từ 'designed' cần trạng từ -> artistically." },
+        { q: "7. This computer is too slow and ____________ to meet many business needs. (FLEXIBLE)", opts: ["A. flexibility", "B. flexibly", "C. inflexible", "D. flexible"], ans: 2, ex: "Cần tính từ phủ định đi kèm với 'slow' -> inflexible." },
+        { q: "8. To truly ____________ with others, you should listen with an open heart. (SYMPATHY)", opts: ["A. sympathetic", "B. sympathize", "C. sympathetically", "D. sympathies"], ans: 1, ex: "Sau 'To' cần động từ nguyên mẫu -> sympathize." },
+        { q: "9. There has been an increase in the city’s ____________ in the past decades. (POPULATE)", opts: ["A. popularly", "B. population", "C. populated", "D. overpopulated"], ans: 1, ex: "Sự gia tăng dân số -> population." },
+        { q: "10. Building the dam will upset the ____________ balance of the river basin. (ECOLOGY)", opts: ["A. ecological", "B. ecologist", "C. ecologically", "D. ecologies"], ans: 0, ex: "Cân bằng sinh thái -> ecological balance." },
+        { q: "11. I would class her among the top ten American ____________. (NOVEL)", opts: ["A. novels", "B. novelists", "C. novelties", "D. novellas"], ans: 1, ex: "Danh từ chỉ người số nhiều -> novelists." },
+        { q: "12. He ____________ hated maths at school, so it's amazing he became an accountant! (EVIDENT)", opts: ["A. evidence", "B. evidential", "C. evidently", "D. evident"], ans: 2, ex: "Trạng từ đứng trước động từ thường -> evidently." },
+        { q: "13. Recent ____________ in means of transport have made our life easier. (INNOVATE)", opts: ["A. innovative", "B. innovators", "C. innovations", "D. innovates"], ans: 2, ex: "Sự đổi mới (số nhiều) -> innovations." },
+        { q: "14. Saw how badly they had been wrecked and ____________. (VANDAL)", opts: ["A. vandalism", "B. vandals", "C. vandalized", "D. vandalizing"], ans: 2, ex: "Bị động: had been + V3 -> vandalized." },
+        { q: "15. He started to speak ____________ about building a family life together. (POET)", opts: ["A. poetic", "B. poetry", "C. poetically", "D. poems"], ans: 2, ex: "Trạng từ bổ nghĩa cho động từ 'speak' -> poetically." },
+        { q: "16. They set tough but ____________ targets. (REALISM)", opts: ["A. realistic", "B. realistically", "C. realities", "D. realizes"], ans: 0, ex: "Tính từ trước danh từ 'targets' -> realistic." },
+        { q: "17. The school’s ____________ standards are extremely high this year. (ACADEMY)", opts: ["A. academics", "B. academically", "C. academy", "D. academic"], ans: 3, ex: "Tiêu chuẩn học thuật -> academic standards." },
+        { q: "18. He performed well ____________, but struggled with sports. (ACADEMY)", opts: ["A. academics", "B. academically", "C. academy", "D. academic"], ans: 1, ex: "Về mặt học thuật (trạng từ) -> academically." },
+        { q: "19. The Royal ____________ of Arts was founded to support painters. (ACADEMIC)", opts: ["A. Academy", "B. Academician", "C. Academics", "D. Academies"], ans: 0, ex: "Tên riêng: Học viện -> Academy." },
+        { q: "20. Her ____________ of the new modern art gallery was quite harsh. (CRITICIZE)", opts: ["A. critics", "B. critical", "C. criticism", "D. critically"], ans: 2, ex: "Sự chỉ trích/phê bình -> criticism." },
+        { q: "21. Don't ____________ the director until you have seen the full play. (CRITIC)", opts: ["A. critical", "B. criticism", "C. criticize", "D. critically"], ans: 2, ex: "Động từ nguyên mẫu sau 'Don't' -> criticize." },
+        { q: "22. The patient is in a ____________ condition after the accident. (CRITICISM)", opts: ["A. critically", "B. critical", "C. critic", "D. criticize"], ans: 1, ex: "Tình trạng nguy kịch -> critical condition." },
+        { q: "23. She has the ____________ to overcome any career failure. (DETERMINE)", opts: ["A. determination", "B. determined", "C. determinant", "D. determines"], ans: 0, ex: "Sự quyết tâm -> determination." },
+        { q: "24. A ____________ athlete rarely gives up. (DETERMINATION)", opts: ["A. determine", "B. determines", "C. determined", "D. determinative"], ans: 2, ex: "Vận động viên kiên định -> determined athlete." },
+        { q: "25. He worked ____________ to finish the sculpture. (DETERMINE)", opts: ["A. determination", "B. determined", "C. determinedly", "D. determines"], ans: 2, ex: "Trạng từ bổ nghĩa cho 'worked' -> determinedly." },
+        { q: "26. She shook her head in ____________, refusing to sign. (APPROVE)", opts: ["A. approval", "B. disapproval", "C. approve", "D. approvingly"], ans: 1, ex: "Từ chối nên cần nghĩa phủ định -> disapproval." },
+        { q: "27. The manager finally ____________ the new design last week. (APPROVAL)", opts: ["A. approved", "B. approves", "C. approving", "D. approve"], ans: 0, ex: "Quá khứ đơn của approve -> approved." },
+        { q: "28. Only ____________ visitors are allowed to enter. (APPROVE)", opts: ["A. approval", "B. approve", "C. approving", "D. approved"], ans: 3, ex: "Khách đã được phê duyệt -> approved visitors." },
+        { q: "29. We thanked him for his ____________ in helping the poor. (GENEROUS)", opts: ["A. generously", "B. generosity", "C. generous", "D. generalizes"], ans: 1, ex: "Sự hào phóng -> generosity." },
+        { q: "30. It was very ____________ of her to pay for everyone. (GENEROSITY)", opts: ["A. generosity", "B. generously", "C. generalize", "D. generous"], ans: 3, ex: "Tính từ sau It was + adj + of sb -> generous." },
+        { q: "31. The sponsor ____________ donated money. (GENEROUS)", opts: ["A. generously", "B. generous", "C. generosity", "D. generalizes"], ans: 0, ex: "Trạng từ bổ nghĩa cho 'donated' -> generously." },
+        { q: "32. His comments were completely ____________ to the topic. (RELEVANCE)", opts: ["A. relevant", "B. irrelevant", "C. relevance", "D. irrelevantly"], ans: 1, ex: "Tính từ phủ định (không liên quan) -> irrelevant." },
+        { q: "33. The document has little ____________ to the problems. (RELEVANT)", opts: ["A. relevant", "B. relevance", "C. irrelevance", "D. relevantly"], ans: 1, ex: "Cấu trúc: have relevance to sth -> relevance." },
+        { q: "34. The conductor answered the critics' questions ____________. (RELEVANCE)", opts: ["A. relevant", "B. relevance", "C. relevantly", "D. irrelevant"], ans: 2, ex: "Trạng từ cuối câu -> relevantly." },
+        { q: "35. His ____________ was clear when he started shouting. (MATURE)", opts: ["A. maturity", "B. immaturity", "C. maturely", "D. immature"], ans: 1, ex: "La hét là biểu hiện của sự chưa trưởng thành -> immaturity." },
+        { q: "36. Some teenagers are too ____________ to handle responsibility. (MATURITY)", opts: ["A. mature", "B. immature", "C. maturity", "D. prematurely"], ans: 1, ex: "Too + adj (phủ định) -> immature." },
+        { q: "37. As the artist ____________ over the years, his style became unique. (MATURE)", opts: ["A. mature", "B. maturity", "C. matured", "D. immaturity"], ans: 2, ex: "Động từ chính ở quá khứ -> matured." },
+        { q: "38. After much ____________, the jury found the suspect guilty. (DELIBERATE)", opts: ["A. deliberate", "B. deliberately", "C. deliberation", "D. deliberates"], ans: 2, ex: "Sau 'much' cần danh từ không đếm được -> deliberation." },
+        { q: "39. It wasn't an accident; it was a ____________ act of vandalism. (DELIBERATION)", opts: ["A. deliberate", "B. deliberately", "C. deliberation", "D. deliberative"], ans: 0, ex: "Hành động có chủ đích -> deliberate act." },
+        { q: "40. He ____________ ignored my request for help. (DELIBERATE)", opts: ["A. deliberate", "B. deliberately", "C. deliberation", "D. deliberates"], ans: 1, ex: "Trạng từ trước động từ -> deliberately." },
+        { q: "41. The movie ____________ from the local newspaper gave a poor review. (CRITICIZE)", opts: ["A. criticism", "B. critical", "C. critic", "D. critics"], ans: 2, ex: "Nhà phê bình (số ít) -> critic." },
+        { q: "42. As a professional ____________, he spent months discovering the truth. (INVESTIGATE)", opts: ["A. investigate", "B. investigation", "C. investigative", "D. investigator"], ans: 3, ex: "Nhà điều tra -> investigator." },
+        { q: "43. Thousands of ____________ board the tube every morning. (COMMUTE)", opts: ["A. commutes", "B. commuters", "C. commuting", "D. commuter"], ans: 1, ex: "Người đi làm (số nhiều) -> commuters." },
+        { q: "44. The ____________ in the city marathon were warned about snow. (COMPETE)", opts: ["A. competitors", "B. competitions", "C. competitive", "D. competitively"], ans: 0, ex: "Người thi đấu -> competitors." }
+    ];
+
+    function startQuiz() {
+        const n = document.getElementById('student-name').value;
+        const c = document.getElementById('student-class').value;
+        if(!n || !c) return alert("Nhập đủ thông tin nha!");
+        studentData.name = n; studentData.className = c;
+        studentData.startTime = new Date().toLocaleString('vi-VN');
+        startTimeObj = new Date();
+        document.getElementById('info-modal').style.display = 'none';
+        document.getElementById('main-container').style.display = 'block';
+        document.getElementById('display-info').innerText = `Học sinh: ${n} | Lớp: ${c}`;
+        document.getElementById('music-player').style.display = 'block';
+        document.getElementById('yt-iframe').src = "https://www.youtube.com/embed/Sshf4f66t00?autoplay=1&loop=1&playlist=Sshf4f66t00";
+        startTimer(); loadQuestion();
+    }
+    function startTimer() { timerInterval = setInterval(() => { const diff = Math.floor((new Date() - startTimeObj) / 1000); const m = Math.floor(diff / 60).toString().padStart(2, '0'); const s = (diff % 60).toString().padStart(2, '0'); document.getElementById('timer-box').innerText = `Time: ${m}:${s}`; }, 1000); }
+    function loadQuestion() {
+        document.getElementById('feedback-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('progress-text').innerText = `Question ${currentIdx + 1} / ${questions.length}`;
+        document.getElementById('question-text').innerText = questions[currentIdx].q;
+        const container = document.getElementById('options-container');
+        container.innerHTML = "";
+        questions[currentIdx].opts.forEach((opt, i) => {
+            const b = document.createElement('button'); b.className = 'option-btn'; b.innerText = opt;
+            b.onclick = () => check(i, b); container.appendChild(b);
+        });
+    }
+    function check(idx, btn) {
+        const correct = questions[currentIdx].ans;
+        const btns = document.querySelectorAll('.option-btn');
+        btns.forEach(b => b.disabled = true);
+        if(idx === correct) { btn.classList.add('correct-choice'); }
+        else { btn.classList.add('incorrect-choice'); btns[correct].classList.add('correct-choice'); }
+        const fb = document.getElementById('feedback-box');
+        fb.style.display = 'block'; fb.innerHTML = `<b>Giải thích:</b> ${questions[currentIdx].ex}`;
+        document.getElementById('next-btn').style.display = 'block';
+    }
+    function loadNext() { currentIdx++; if(currentIdx < questions.length) loadQuestion(); else finish(); }
+    function finish() {
+        clearInterval(timerInterval); studentData.endTime = new Date().toLocaleString('vi-VN');
+        document.getElementById('quiz-area').style.display = 'none';
+        document.getElementById('finish-area').style.display = 'block';
+        document.getElementById('total-time-display').innerText = `Thời gian hoàn thành: ${document.getElementById('timer-box').innerText.replace("Time: ", "")}`;
+        document.getElementById('music-player').style.display = 'none';
+        if(scriptURL !== 'DÁN_LINK_WEB_APP_SHEET_CỦA_BÀ_VÀO_ĐÂY') fetch(scriptURL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(studentData) });
+    }
+</script>
+</body>
+</html>
